@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataGrid: validate cells without editing</title>
+</head>
+<body class="dx-viewport">
+    <select id="theme-selector"></select>
+    <select id="mode">
+        <option>cell</option>
+        <option>batch</option>
+        <option>row</option>
+        <option>form</option>
+        <option>popup</option>
+    </select>
+    <select id="scrolling">
+        <option>standard</option>
+        <option>virtual</option>
+        <option>infinite</option>
+    </select>
+    <select id="error-rows">
+        <option value="">No error rows</option>
+        <option value="hidden">Error rows: hidden columns</option>
+        <option value="all">Error rows: all errors</option>
+    </select>
+    <select id="show-editor-always">
+        <option value="">showEditorAlways: none</option>
+        <option value="name">showEditorAlways: name (has rules)</option>
+        <option value="min">showEditorAlways: min (no rules)</option>
+        <option value="all">showEditorAlways: all columns</option>
+    </select>
+    <label><input type="checkbox" id="on-load"> Validate on load</label>
+    <label><input type="checkbox" id="use-validator"> Max rule uses e.validator</label>
+    <button id="validate">Validate V4</button>
+    <button id="validate-v1">Validate V1</button>
+    <button id="validate-v4-validator">Validate V4 + validator</button>
+    <div id="widget-container"></div>
+    <pre id="result"></pre>
+    <script type="module" src="./validate-cells.ts"></script>
+</body>
+</html>

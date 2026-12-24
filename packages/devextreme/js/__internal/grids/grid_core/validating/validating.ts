@@ -69,6 +69,7 @@ import Popup from '@ts/ui/popup/popup';
 import type { ValidationResultInternal } from '@ts/ui/validation_engine';
 import InternalValidator from '@ts/ui/validator';
 
+import type { CellsValidationController } from './cells_validation_controller';
 import {
   INVALIDATE_CLASS,
   VALIDATION_CANCELLED,
@@ -255,10 +256,9 @@ export class ValidatingController extends modules.Controller {
   private getHiddenValidatorsErrorText(brokenRules: BrokenRule[] | undefined): string {
     const hiddenBrokenRules = (brokenRules ?? []).filter((brokenRule) => {
       const { column } = brokenRule;
-      const isGroupExpandColumn = column
-        && column.groupIndex !== undefined
+      const isGroupExpandColumn = column?.groupIndex !== undefined
         && !column.showWhenGrouped;
-      const isVisibleColumn = column && column.visible;
+      const isVisibleColumn = column?.visible;
 
       // @ts-expect-error the grid's broken rules come from its dxValidator instances
       return !brokenRule.validator.$element().parent().length
@@ -1355,7 +1355,7 @@ export const validatingEditorFactoryExtender = (
     alignment: string,
   ): void {
     const editorPopup = findInstanceByElement($cell.find('.dx-dropdowneditor-overlay'), Popup);
-    const isOverlayVisible = editorPopup && editorPopup.option('visible');
+    const isOverlayVisible = editorPopup?.option('visible');
     const myPosition = isOverlayVisible ? 'top right' : `top ${alignment}`;
     const atPosition = isOverlayVisible ? 'top left' : `bottom ${alignment}`;
 
@@ -1725,6 +1725,40 @@ export const validatingRowsViewExtender = (
 ): ModuleType<RowsView> => class ValidatingRowsViewExtender extends Base {
   public declare _editingController: ValidatingEditingController;
 
+  private cellsValidationController!: CellsValidationController;
+
+  public init(): void {
+    super.init();
+    this.cellsValidationController = this.getController('cellsValidation');
+    this.cellsValidationController.validated.add(() => { this.updateInvalidCells(); });
+  }
+
+  private updateInvalidCells(): void {
+    this._dataController.items().forEach((row, rowIndex) => {
+      if (row.rowType !== 'data') {
+        return;
+      }
+      this._columnsController.getVisibleColumns().forEach((column, columnIndex) => {
+        const $cell = this._getCellElement(rowIndex, columnIndex);
+        if (!$cell || column.command || !column.validationRules?.length) {
+          return;
+        }
+        // @ts-expect-error spike
+        const value: unknown = column.calculateCellValue(row.data);
+        const isInvalid = this.cellsValidationController.isCellInvalid(row.key, column, value);
+        // A cell with its own validator manages these classes itself
+        if (isInvalid || !findInstanceByElement($cell, InternalValidator)) {
+          this.toggleInvalidCell($cell, isInvalid);
+        }
+      });
+    });
+  }
+
+  private toggleInvalidCell($cell: dxElementWrapper, isInvalid: boolean): void {
+    // The themes style only the cells that have both classes
+    $cell.toggleClass(`dx-validator ${this.addWidgetPrefix(INVALIDATE_CLASS)}`, isInvalid);
+  }
+
   public updateFreeSpaceRowHeight($table?: dxElementWrapper): boolean | undefined {
     const $element = this.element();
     const $tooltipContent = $element?.find(`.${this.addWidgetPrefix(WIDGET_INVALID_MESSAGE_CLASS)} .dx-overlay-content`);
@@ -1779,6 +1813,11 @@ export const validatingRowsViewExtender = (
     }
 
     super._cellPrepared($cell, parameters);
+
+    const { key, column, value } = parameters;
+    if (parameters.rowType === 'data' && this.cellsValidationController.isCellInvalid(key, column, value)) {
+      this.toggleInvalidCell($cell, true);
+    }
   }
 
   protected _restoreErrorRow(contentTable?: dxElementWrapper): void {

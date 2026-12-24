@@ -1,6 +1,7 @@
 import messageLocalization from '@js/common/core/localization/message';
 import type { EditingTextsBase } from '@js/common/grids';
 
+import { CellsValidationController } from './cells_validation_controller';
 import { validatingDataControllerExtender } from './extenders/validating_data_controller';
 import {
   ValidatingController,
@@ -25,6 +26,7 @@ export const validatingModule = {
   },
   controllers: {
     validating: ValidatingController,
+    cellsValidation: CellsValidationController,
   },
   extenders: {
     controllers: {
